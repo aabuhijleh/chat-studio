@@ -787,6 +787,208 @@ describe("the welcome page", () => {
   });
 });
 
+describe("a new version", () => {
+  const release = (version: string, body: string) => ({
+    tag_name: `v${version}`,
+    draft: false,
+    prerelease: false,
+    published_at: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    body,
+  });
+  const NOTES =
+    "### Features\n\n* add a dark theme ([abc1234](https://x))\n* record two windows side by side\n\n### Bug Fixes\n\n* captions no longer overlap";
+  const HUGE = Array.from({ length: 30 }, (_, i) =>
+    release(
+      `0.${30 - i}.0`,
+      `### ⚠ BREAKING CHANGES\n\n* chats move to a new folder\n\n### Features\n\n* ${"a very long change that goes on and on ".repeat(20)}\n* ${"unbroken".repeat(60)}\n${Array.from({ length: 400 }, (_, n) => `* change number ${n}`).join("\n")}`,
+    ),
+  );
+  /** A server that finds these versions on GitHub. */
+  const withReleases = async (releases: unknown[]) => {
+    const github = Bun.serve({
+      port: 0,
+      fetch: () => Response.json(releases),
+    });
+    const server = await studio([], {
+      settings: { welcomed: true },
+      updates: {
+        feed: String(github.url),
+        version: "0.1.0",
+        root: "/u/.bun/install/global/node_modules/chat-studio",
+        works: true,
+      },
+    });
+    return {
+      server,
+      async [Symbol.asyncDispose]() {
+        await server[Symbol.asyncDispose]();
+        await github.stop(true);
+      },
+    };
+  };
+  const shot = async (page: Page, name: string) => {
+    if (SHOTS)
+      await page.screenshot({ path: join(SHOTS, `update-${name}.png`) });
+  };
+  const arrow = (page: Page) =>
+    page.getByRole("button", { name: /^Update available/ });
+  const popup = (page: Page) =>
+    page.getByRole("dialog", { name: "Update available" });
+
+  test("is offered, shows what is new, and can wait until the next one", async () => {
+    await using it = await withReleases([release("0.2.0", NOTES)]);
+    const { server } = it;
+    const page = await open("/new", undefined, server.base);
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await arrow(page).waitFor();
+    await shot(page, "arrow");
+    await arrow(page).focus();
+    await page.keyboard.press("Enter");
+    await popup(page).getByText("Add a dark theme").waitFor();
+    await popup(page).getByText("0.2.0 · 3h ago").waitFor();
+    // A second Enter copies the command, and never puts the update off.
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute("aria-label") ===
+        "Copy the command",
+    );
+    expect(await inBothThemes(page, server)).toEqual([]);
+    await shot(page, "small");
+    await popup(page).getByRole("button", { name: "Copy the command" }).click();
+    await popup(page).getByRole("button", { name: "Copied" }).waitFor();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "bun add -g chat-studio@latest && chat-studio open",
+    );
+    await popup(page).getByRole("button", { name: "Later" }).click();
+    await arrow(page).waitFor({ state: "detached" });
+    // It is saved on the server, so every browser knows.
+    for (
+      let i = 0;
+      i < 100 && !(await server.call("settings.get")).laterUpdate;
+      i++
+    )
+      await Bun.sleep(20);
+    await page.goto(`${server.base}/settings/running`);
+    await page.getByText("0.2.0 is available.").waitFor();
+    await page.getByText("Add a dark theme").waitFor();
+    expect(await serious(page)).toEqual([]);
+    await shot(page, "settings");
+    await page.goto(`${server.base}/new`);
+    await page.getByRole("link", { name: /Settings/ }).waitFor();
+    expect(await arrow(page).count()).toBe(0);
+    await server.call("settings.set", { change: { laterUpdate: "0.1.5" } });
+    await arrow(page).waitFor();
+    await page.close();
+  });
+
+  for (const [name, view] of [
+    ["wide", { width: 1440, height: 900 }],
+    ["short", { width: 1024, height: 400 }],
+    ["phone", { width: 390, height: 844 }],
+  ] as const)
+    test(`${name}: a huge list fits, scrolls, and never hides the buttons`, async () => {
+      await using it = await withReleases(HUGE);
+      const page = await open("/new", view, it.server.base);
+      if (view.width < 900)
+        await page.getByRole("button", { name: "Show chats" }).click();
+      await arrow(page).click();
+      const box = popup(page);
+      await box.getByRole("button", { name: "Copy the command" }).waitFor();
+      expect(await serious(page)).toEqual([]);
+      await shot(page, `huge-${name}`);
+      for (const part of [
+        box,
+        box.getByRole("button", { name: "Copy the command" }),
+        box.getByRole("button", { name: "Later" }),
+        box.getByRole("heading", { name: "Update available" }),
+      ]) {
+        const { x, y, width, height } = (await part.boundingBox())!;
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(x + width).toBeLessThanOrEqual(view.width);
+        expect(y + height).toBeLessThanOrEqual(view.height);
+      }
+      const list = box
+        .getByRole("region", { name: "What is new" })
+        .locator("[data-slot=scroll-area-viewport]");
+      const size = await list.evaluate((el) => ({
+        wide: el.scrollWidth - el.clientWidth,
+        tall: el.scrollHeight > el.clientHeight,
+      }));
+      expect(size).toEqual({ wide: 0, tall: true });
+      await list.focus();
+      await page.keyboard.press("End");
+      const last = box.getByRole("link", { name: "Older versions on GitHub" });
+      await page.waitForFunction(
+        (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 2,
+        await list.elementHandle(),
+      );
+      await last.waitFor();
+      await shot(page, `huge-${name}-end`);
+      // A press inside does not close the sidebar under it.
+      await box.getByRole("heading", { name: "Update available" }).click();
+      expect(await box.isVisible()).toBe(true);
+      await page.close();
+    });
+
+  test("without notes there is still a way to read about it", async () => {
+    await using it = await withReleases([release("0.2.0", "")]);
+    const page = await open("/new", undefined, it.server.base);
+    await arrow(page).click();
+    await popup(page)
+      .getByRole("link", { name: "See what is new on GitHub" })
+      .waitFor();
+    await shot(page, "empty");
+    await page.close();
+  });
+
+  test("after the update an open page loads again, once, and only when nothing gets lost", async () => {
+    let version = "0.1.0";
+    const page = await browser.newPage();
+    const lines = new Set<WebSocketRoute>();
+    await page.routeWebSocket("**/api/live", (line) => {
+      lines.add(line);
+      const server = line.connectToServer();
+      server.onMessage((message) => {
+        const heard =
+          typeof message === "string"
+            ? (JSON.parse(message) as {
+                type: string;
+                instance?: { version: string };
+              })
+            : null;
+        if (heard?.type !== "hello") return line.send(message);
+        heard.instance!.version = version;
+        line.send(JSON.stringify(heard));
+      });
+    });
+    let loads = 0;
+    page.on("load", () => loads++);
+    await page.goto(`${it.base}/new`);
+    const box = page.locator("#composer-input");
+    await box.fill("half a thought");
+    await page.locator("input[type=file]").setInputFiles({
+      name: "a.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("a"),
+    });
+    await page.getByText("a.txt").first().waitFor();
+    version = "0.2.0";
+    const [first] = lines;
+    await first!.close();
+    await page.waitForTimeout(2500);
+    expect(loads).toBe(1);
+    await page.getByRole("button", { name: /Remove a\.txt/ }).click();
+    await page.waitForEvent("load");
+    await page.waitForTimeout(1500);
+    expect(loads).toBe(2);
+    expect(await box.inputValue()).toBe("half a thought");
+    await page.close();
+  });
+});
+
 test("nothing went wrong in the console", () => {
   expect(problems).toEqual([]);
 });

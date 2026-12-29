@@ -101,6 +101,12 @@ When you update the SDK:
 3. Run `bun run check` and `bun run test:live`.
 4. Run `bun run package`, install the file in an empty folder, and make a video with it.
 
+## Updates
+
+`updates/updates.ts` asks GitHub for the releases, and not npm. The release workflow publishes a release only after its version is on npm, so a release that is public can be installed. `updates/notes.ts` turns its notes into short plain text. The page never shows Markdown or HTML from the internet.
+
+Only the package looks for updates. A checkout never does.
+
 ## Processes
 
 - Every process has a note in the instance's `processes` folder, with its id and start time. A stop ends all of them.

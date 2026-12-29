@@ -157,6 +157,19 @@ export const SETTINGS = {
       "Chat Studio starts in the background when you sign in to this computer. No window opens",
     also: "autostart startup boot launch background automatic",
   },
+  version: {
+    page: "running",
+    title: "Version",
+    detail: "",
+    also: "update upgrade new release notes changelog about",
+  },
+  checkUpdates: {
+    page: "running",
+    title: "Look for updates",
+    detail:
+      "Asks GitHub once a day whether there is a new version. It installs nothing",
+    also: "automatic upgrade new version release",
+  },
   processes: {
     page: "running",
     title: "What is running",

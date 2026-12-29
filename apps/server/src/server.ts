@@ -38,6 +38,7 @@ import { type Handlers, reads } from "./reads";
 import { messageOf, Refusal } from "./refusal";
 import { Storage } from "./storage";
 import { Store } from "./store";
+import { type UpdateOptions, Updates } from "./updates/updates";
 import { Maker } from "./video/maker";
 import { Renderer } from "./video/renderer";
 import { Speaker } from "./voice";
@@ -57,6 +58,8 @@ export interface ServerOptions {
   cli?: string;
   /** This server has a process to itself, so it may set things for the whole process. */
   alone?: boolean;
+  /** Where to look for new versions, and what counts as this one. */
+  updates?: UpdateOptions;
   /** Asks the program around the server to stop it. */
   stop(): void;
 }
@@ -137,6 +140,7 @@ class Work extends Context.Service<
     changeSettings: (change: Partial<Settings>) => void;
     settings: () => Settings;
     uploads: string;
+    updates: Updates;
   }
 >()("chat-studio/Work") {
   static readonly layer = Layer.effect(
@@ -147,6 +151,7 @@ class Work extends Context.Service<
         providers = PROVIDERS,
         idle = 10 * 60_000,
         cli = "chat-studio",
+        updates: updateOptions = {},
       } = yield* Options;
       const { store, storage, processes, log, logs } = yield* Ground;
       const system = yield* System;
@@ -157,7 +162,20 @@ class Work extends Context.Service<
         store.setValue("settings", current);
         if (change.keepLogs) logs.prune(Number(change.keepLogs));
         hub.all({ type: "settings", settings: current });
+        if (change.checkUpdates) updates.lookIfDue();
       };
+      const updates = yield* Effect.acquireRelease(
+        Effect.sync(
+          () =>
+            new Updates(
+              updateOptions,
+              log,
+              () => current.checkUpdates,
+              () => hub.all({ type: "changed", what: "update" }),
+            ),
+        ),
+        (all) => Effect.sync(() => all.close()),
+      );
       const uploads = join(identity.data, "uploads");
       mkdirSync(uploads, { recursive: true, mode: 0o700 });
       const apps = yield* Effect.acquireRelease(
@@ -222,6 +240,7 @@ class Work extends Context.Service<
         changeSettings,
         settings: () => current,
         uploads,
+        updates,
       };
     }),
   );
@@ -261,8 +280,16 @@ export class Server extends Context.Service<
       const options = yield* Options;
       const { identity } = options;
       const { store, storage, processes, log, logs } = yield* Ground;
-      const { hub, chats, agents, speaker, changeSettings, settings, uploads } =
-        yield* Work;
+      const {
+        hub,
+        chats,
+        agents,
+        speaker,
+        changeSettings,
+        settings,
+        uploads,
+        updates,
+      } = yield* Work;
       const system = yield* System;
       let instance!: Instance;
       let named: Promise<unknown> = Promise.resolve();
@@ -293,6 +320,7 @@ export class Server extends Context.Service<
                   },
             ),
           ),
+        "app.update": ({ refresh }) => updates.status(refresh),
         "app.stop": () => {
           // Answer first, so the one who asked knows it was heard.
           setTimeout(() => options.stop(), 50);

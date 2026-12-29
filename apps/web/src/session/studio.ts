@@ -21,6 +21,7 @@ import {
   type Storage,
   type ToPage,
   turnOf,
+  type UpdateStatus,
   type WorkItem,
 } from "@chat-studio/contracts";
 import { useSyncExternalStore } from "react";
@@ -147,6 +148,9 @@ const markSeen = (id: string) => {
 function hear(message: ToPage) {
   switch (message.type) {
     case "hello":
+      reloadIfNew(message.instance.version);
+      // It may have changed while the line was closed.
+      void newer.load();
       summaries.replace(message.chats.map((chat) => [chat.id, chat]));
       receiveSettings(message.settings);
       ready.set(true);
@@ -188,6 +192,7 @@ function hear(message: ToPage) {
       if (message.what === "storage") void storage.load();
       if (message.what === "voice") void voice.load();
       if (message.what === "login") void login.load();
+      if (message.what === "update") void newer.load();
   }
 }
 
@@ -250,6 +255,35 @@ export const voice = remote<{
   models: readonly SpeechModel[];
   problem: string | null;
 }>(() => call("voice.status"));
+
+/** Null too when an older server does not know the question. That is not worth a message. */
+export const newer = remote((refresh): Promise<UpdateStatus | null> =>
+  call("app.update", { refresh }).catch(() => newer.get()),
+);
+
+// ── A new version of the server ─────────────────────────────────────────
+
+let running: string | null = null;
+let reloading: ReturnType<typeof setInterval> | undefined;
+/** What a reload would lose. Words are kept, and files and marked moments are not. */
+const unsaved = () =>
+  Object.keys(outbox()).length > 0 ||
+  [...drafts.all().values()].some(
+    ({ files, about }) => files.length > 0 || about !== undefined,
+  );
+
+/** After an update this page still runs the old code. It loads again as soon as nothing gets lost. */
+function reloadIfNew(version: string) {
+  running ??= version;
+  if (running === version || reloading) return;
+  const tryIt = () => {
+    if (unsaved()) return;
+    clearInterval(reloading);
+    location.reload();
+  };
+  reloading = setInterval(tryIt, 1000);
+  tryIt();
+}
 
 // ── Drafts ──────────────────────────────────────────────────────────────
 

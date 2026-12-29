@@ -2,12 +2,16 @@ import { formatSize, type InstanceStatus } from "@chat-studio/contracts";
 import { useEffect, useState } from "react";
 
 import { call } from "~/session/api";
-import { login, summaries } from "~/session/studio";
+import { login, newer, summaries } from "~/session/studio";
 import { notify } from "~/ui";
 
+import { Button } from "../ui/button";
+import { Spinner } from "../ui/spinner";
 import { Switch } from "../ui/switch";
+import { longAgo, ReleaseNotes, UpdateCommand } from "../update";
+import { useHalfMinute } from "../use-now";
 import { SETTINGS } from "./catalog";
-import { Row, Section } from "./parts";
+import { Row, Section, SwitchRow } from "./parts";
 
 /** Asks every few seconds, and only while this page is open. */
 function useInstances() {
@@ -61,11 +65,67 @@ function AtLogin() {
   );
 }
 
+function Updates() {
+  const status = newer.use();
+  const now = useHalfMinute();
+  const [checking, setChecking] = useState(false);
+  if (!status) return null;
+  const { version, works, available, checkedAt, problem, releasesUrl } = status;
+  const words = [
+    `You have ${version}.`,
+    !works
+      ? "It runs from its source code, so it updates with Git."
+      : available
+        ? `${available.version} is ${available.installed ? "installed, and starts after a restart" : "available"}.`
+        : checkedAt !== null && "That is the newest version.",
+    works && checkedAt !== null && `Checked ${longAgo(checkedAt, now)}.`,
+  ];
+  return (
+    <Section title="Updates">
+      <Row
+        id="version"
+        control={
+          works && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={checking}
+              onClick={() => {
+                setChecking(true);
+                void newer.load(true).finally(() => setChecking(false));
+              }}
+            >
+              {checking && <Spinner aria-hidden="true" role="presentation" />}
+              {checking ? "Checking…" : "Check now"}
+            </Button>
+          )
+        }
+      >
+        <p
+          role="status"
+          className="mt-0.5 text-sm text-pretty text-muted-foreground"
+        >
+          {words.filter(Boolean).join(" ")}
+          {problem && ` The last check did not work. ${problem}`}
+        </p>
+        {available && (
+          <div className="mt-4 flex flex-col gap-4">
+            <ReleaseNotes available={available} releasesUrl={releasesUrl} />
+            <UpdateCommand available={available} />
+          </div>
+        )}
+      </Row>
+      {works && <SwitchRow id="checkUpdates" />}
+    </Section>
+  );
+}
+
 export function Running() {
   const instances = useInstances();
   return (
     <>
       <AtLogin />
+      <Updates />
       <p className="px-1 text-sm text-pretty text-muted-foreground">
         Browsers, agents and encoders start when a chat needs them. They close
         after ten quiet minutes. Parts of one browser share memory, so the real
