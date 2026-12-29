@@ -1,6 +1,6 @@
 {
   "name": "chat-studio",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "description": "Ask for a video of your app in a chat. An agent learns the app, records it, and changes only the part you name.",
   "keywords": [
