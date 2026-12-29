@@ -4,6 +4,7 @@ name: Release
 # 2. Merging that pull request sends the package to the staging area of npm.
 # 3. A person approves it on npmjs.com, with 2FA.
 # 4. The daily run sees the version on npm, and publishes the GitHub release.
+# A manual run does steps 1, 2 and 4, for when GitHub misses a push.
 on:
   push:
     branches: [main]
@@ -16,7 +17,7 @@ permissions: {}
 jobs:
   version:
     # Only the public repository releases.
-    if: github.event_name == 'push' && github.event.repository.private == false
+    if: github.event_name != 'schedule' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
