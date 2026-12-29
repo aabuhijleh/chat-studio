@@ -3,7 +3,7 @@ import { Schema } from "effect";
 const { Struct, String: Text, Finite, NullOr, Boolean: Flag } = Schema;
 
 export const CHANGE_KINDS = {
-  breaking: "Needs your attention",
+  breaking: "Breaking changes",
   new: "New",
   fixed: "Fixed",
   other: "Also changed",
