@@ -43,6 +43,10 @@ export const Settings = Schema.Struct({
   hotkeys: Schema.Record(Schema.String, Schema.Unknown),
   /** The person has been through the welcome page, or skipped it. */
   welcomed: Schema.Boolean,
+  /** Look for a new version once a day. */
+  checkUpdates: Schema.Boolean,
+  /** The version you chose “Later” for. The next one is offered again. */
+  laterUpdate: Schema.String,
 });
 export type Settings = typeof Settings.Type;
 
@@ -74,6 +78,8 @@ export const DEFAULT_SETTINGS: Settings = {
   atOnce: "3",
   hotkeys: {},
   welcomed: false,
+  checkUpdates: true,
+  laterUpdate: "",
 };
 
 const fields = Settings.fields;

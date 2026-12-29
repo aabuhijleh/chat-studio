@@ -20,6 +20,7 @@ import { Context, Effect, Exit, Schema, Scope } from "effect";
 import type { AgentProvider } from "../src/agents/provider";
 import type { SystemShape } from "../src/os/system";
 import { makeServer, Server } from "../src/server";
+import type { UpdateOptions } from "../src/updates/updates";
 import { scratch } from "./kit";
 
 export interface Studio {
@@ -56,6 +57,7 @@ export async function studio(
     settings?: Partial<Settings>;
     idle?: number;
     system?: SystemShape;
+    updates?: UpdateOptions;
     /** Where instances are listed. Shared by the tests if left out. */
     home?: string;
   } = {},
@@ -80,6 +82,7 @@ export async function studio(
       stop() {},
       ...(options.idle && { idle: options.idle }),
       ...(options.system && { system: options.system }),
+      ...(options.updates && { updates: options.updates }),
     }).pipe(Effect.provideService(Scope.Scope, scope)),
   );
   const { http } = Context.get(context, Server);

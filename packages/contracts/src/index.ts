@@ -6,5 +6,6 @@ export * from "./paths";
 export * from "./random";
 export * from "./settings";
 export * from "./summary";
+export * from "./updates";
 export * from "./video";
 export * from "./client";

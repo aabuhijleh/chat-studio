@@ -82,6 +82,12 @@ Turn it off before you uninstall Chat Studio.
 
 ## Update it
 
+When there is a new version, an arrow appears next to **Settings** in the sidebar. Choose it to see what is new, and to copy the command for your computer. **Later** hides the arrow until the next version.
+
+To check at any time, open **Settings**, then **What is running**. **Look for updates** turns the daily check off.
+
+You can also update without the arrow:
+
 ```sh
 bun add -g chat-studio@latest
 chat-studio open
@@ -89,7 +95,7 @@ chat-studio open
 
 With npm, the first command is `npm install -g chat-studio@latest`. Your chats, videos and settings stay.
 
-`chat-studio open` restarts Chat Studio with the new version. If an agent is working, the old version stays until you run it again. `chat-studio --version` says which version you have.
+`chat-studio open` restarts Chat Studio with the new version. If an agent is working, the old version stays until you run it again. `chat-studio --version` says which version you have. An open page loads again by itself.
 
 ## Let your agent use it
 

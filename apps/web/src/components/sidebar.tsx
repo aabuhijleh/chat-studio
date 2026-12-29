@@ -32,6 +32,7 @@ import { updateUi, useUi } from "~/ui";
 import { ChatRow, rowHeight } from "./chat-row";
 import { Keys, Tip } from "./tip";
 import { TurnDot } from "./turn-dot";
+import { UpdateButton } from "./update";
 import { Button } from "./ui/button";
 import {
   Menu,
@@ -323,15 +324,18 @@ export function ChatSidebar() {
     <SidebarFrame
       scroller={scroller}
       footer={
-        <Link
-          to="/settings/$page"
-          params={{ page: "appearance" }}
-          className={sidebarRow(false)}
-        >
-          <SettingsIcon />
-          <span className="flex-1">Settings</span>
-          <Keys id="app.settings" />
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <Link
+            to="/settings/$page"
+            params={{ page: "appearance" }}
+            className={sidebarRow(false, "min-w-0 flex-1")}
+          >
+            <SettingsIcon />
+            <span className="flex-1">Settings</span>
+            <Keys id="app.settings" />
+          </Link>
+          <UpdateButton />
+        </div>
       }
     >
       <Link to="/new" className={sidebarRow(onNew)}>

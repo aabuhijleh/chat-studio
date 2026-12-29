@@ -12,6 +12,7 @@ Your chats, videos, footage, settings, notes and logs. Chat Studio has no accoun
 
 - **To the agent you chose, Claude or Codex:** what you write, the files it reads, and what it sees in your app's windows. This uses your own sign-in, and the terms of Anthropic or OpenAI for it.
 - **To OpenRouter:** the words to speak, if you turn [narration](./narration.md) on.
+- **To GitHub:** once a day, and at each start, Chat Studio asks for the list of its versions. GitHub sees your network address, and nothing about you or your chats. To turn this off, open **Settings**, then **What is running**.
 - The app's own windows load whatever your app loads.
 
 ## What the agent may do

@@ -4,6 +4,7 @@ import { About, AgentChoice, ChatEvent, Place, SavedEvent } from "./chat";
 import { Attachment } from "./files";
 import { Settings } from "./settings";
 import { ChatSummary } from "./summary";
+import { UpdateStatus } from "./updates";
 import { Video } from "./video";
 
 const { String: Text, Finite, Boolean: Flag, NullOr, Struct } = Schema;
@@ -209,6 +210,12 @@ export const API = {
     "Every known instance",
     Nothing,
     list(InstanceStatus),
+  ),
+  "app.update": method(
+    "read",
+    "Whether there is a newer version, and what is new in it",
+    Struct({ refresh: Schema.optionalKey(Flag) }),
+    UpdateStatus,
   ),
   "app.stop": method("write", "Stop this instance", Nothing, Nothing),
   "app.log": method(
@@ -560,7 +567,7 @@ export type ToPage =
   | { type: "settings"; settings: Settings }
   | {
       type: "changed";
-      what: "apps" | "agents" | "storage" | "voice" | "login";
+      what: "apps" | "agents" | "storage" | "voice" | "login" | "update";
     };
 
 export const encodeEvent = Schema.encodeUnknownSync(ChatEvent);
