@@ -1,0 +1,5 @@
+/* Pictures of the dark app keep an edge on a dark page. */
+.prose :where(img) {
+  border: 1px solid var(--blume-border);
+  border-radius: 10px;
+}

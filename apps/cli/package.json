@@ -1,0 +1,17 @@
+{
+  "name": "@chat-studio/cli",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "chat-studio": "./src/main.ts"
+  },
+  "dependencies": {
+    "@chat-studio/contracts": "workspace:*",
+    "@chat-studio/server": "workspace:*",
+    "effect": "^4.2.2"
+  },
+  "exports": {
+    "./commands": "./src/commands.ts",
+    "./help": "./src/help.ts"
+  }
+}

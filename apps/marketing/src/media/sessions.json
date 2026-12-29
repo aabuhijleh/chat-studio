@@ -1,0 +1,14 @@
+{
+  "loop": {
+    "ask": "In @/tmp/ledger, add an invoice for a new customer, then send every open invoice. End on the new totals.",
+    "reply": "Zoom in on the three totals at the end, so people see them change. Keep the rest."
+  },
+  "light": {
+    "ask": "In @/tmp/ledger, show how to find a customer and mark their invoice paid. Keep it under 12 seconds. Use the Paper look and a green cursor.",
+    "reply": null
+  },
+  "drawn": {
+    "ask": "Draw an animation from scratch, about 12 seconds, without any app. It explains how Chat Studio makes a video, in three beats that flow into each other. 1: a chat message is typed: \"Show how to send an invoice\". 2: that message turns into an app window where a cursor clicks a button, with a small red recording dot. 3: the window becomes a finished video player with a play button, and a second message, \"Zoom in there\", makes the picture inside zoom in. Dark background, white and one blue accent, large and simple shapes, smooth movement, no small text.",
+    "reply": null
+  }
+}

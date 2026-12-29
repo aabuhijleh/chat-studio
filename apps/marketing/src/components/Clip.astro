@@ -1,0 +1,52 @@
+---
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+
+interface Props {
+  name: "loop" | "light" | "drawn";
+  poster: ImageMetadata;
+  label: string;
+}
+const { name, poster, label } = Astro.props;
+const still = await getImage({ src: poster, width: 1200, format: "webp" });
+---
+
+<video
+  class="clip"
+  controls
+  muted
+  loop
+  playsinline
+  preload="none"
+  width="1600"
+  height="900"
+  poster={still.src}
+  aria-label={label}
+  src={`/media/${name}.mp4`}></video>
+
+<script>
+  // Plays while you look at it. Your own press on pause wins, and so does a wish for less motion.
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (const video of document.querySelectorAll<HTMLVideoElement>("video.clip")) {
+    let ours = false;
+    let off = calm;
+    video.addEventListener("pause", () => {
+      if (!ours) off = true;
+      ours = false;
+    });
+    video.addEventListener("play", () => {
+      if (!calm) off = false;
+    });
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry!.isIntersecting) {
+          if (!off) void video.play().catch(() => {});
+        } else if (!video.paused && video.muted) {
+          ours = true;
+          video.pause();
+        }
+      },
+      { threshold: 0.6 },
+    ).observe(video);
+  }
+</script>

@@ -1,0 +1,26 @@
+{
+  "name": "@chat-studio/marketing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bunx --bun astro dev",
+    "build": "bun scripts/build.ts",
+    "serve": "bun scripts/serve.ts",
+    "check": "bun scripts/check.ts",
+    "deploy": "bunx cf deploy ./dist",
+    "media": "bun scripts/media.ts"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/inter": "^6.0.1",
+    "astro": "^7.5.4",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@chat-studio/contracts": "workspace:*",
+    "@chat-studio/server": "workspace:*",
+    "axe-core": "^4.14.1",
+    "cf": "^1.4.0",
+    "playwright-core": "^1.66.1"
+  }
+}

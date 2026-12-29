@@ -1,0 +1,16 @@
+[lint]
+typeAware = true
+ignorePatterns = [
+  "/apps/web/src/components/ui/",
+  "/.agents/",
+  "/.claude/",
+  "/docs/",
+  "/experiments/",
+]
+
+[fmt]
+ignorePatterns = ["/.agents/", "/.claude/", "/docs/", "*.md"]
+
+[lint.rules]
+# An async function without await is how a value fits an interface that returns a promise.
+"@typescript-eslint/require-await" = "off"

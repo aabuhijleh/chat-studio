@@ -1,0 +1,20 @@
+# Fast checks only. The tests stay out: run “bun run test” yourself.
+pre-commit:
+  piped: true
+  commands:
+    format:
+      priority: 1
+      run: bun fmt --no-script --staged
+    lint:
+      priority: 2
+      run: bun lint --no-script --staged
+
+commit-msg:
+  commands:
+    title:
+      run: bun scripts/check-title.ts "$(head -n 1 {1})"
+
+pre-push:
+  commands:
+    check:
+      run: bun run check

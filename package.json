@@ -1,0 +1,69 @@
+{
+  "name": "chat-studio",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Ask for a video of your app in a chat. An agent learns the app, records it, and changes only the part you name.",
+  "keywords": [
+    "video",
+    "screen-recording",
+    "demo",
+    "ai-agent",
+    "claude-code",
+    "codex"
+  ],
+  "license": "MIT",
+  "homepage": "https://chat-studio.aabuhijleh.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aabuhijleh/chat-studio.git"
+  },
+  "bugs": "https://github.com/aabuhijleh/chat-studio/issues",
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "experiments"
+  ],
+  "scripts": {
+    "dev": "bun run --filter @chat-studio/web dev",
+    "check": "bun run --parallel --no-exit-on-error typecheck lint fmt:check docs:pages:check",
+    "prepare": "lefthook install",
+    "typecheck": "bun run --parallel --no-exit-on-error 'typecheck:*'",
+    "lint": "bun lint --no-script",
+    "fmt": "bun fmt --no-script",
+    "fmt:check": "bun fmt --no-script --check",
+    "test": "bun run test:quick && bun run test:film",
+    "test:quick": "bun test --parallel=4",
+    "test:film": "bun test ./apps/server/test/recording.film.ts && bun test --parallel=3 ./apps/server/test/loop.film.ts ./apps/server/test/narration.film.ts ./apps/server/test/crash.film.ts",
+    "test:live": "bun test ./apps/server/test/claude.live.ts ./apps/server/test/codex.live.ts",
+    "start": "bun apps/server/src/main.ts",
+    "typecheck:contracts": "bun check --no-script -p packages/contracts",
+    "typecheck:film": "bun check --no-script -p packages/film",
+    "typecheck:server": "bun check --no-script -p apps/server",
+    "typecheck:web": "bun check --no-script -p apps/web",
+    "typecheck:cli": "bun check --no-script -p apps/cli",
+    "chat-studio": "bun apps/cli/src/main.ts",
+    "test:performance": "bun test ./apps/server/test/performance.live.ts",
+    "site": "bun apps/marketing/scripts/build.ts",
+    "site:serve": "bun apps/marketing/scripts/serve.ts",
+    "site:check": "bun apps/marketing/scripts/check.ts",
+    "site:deploy": "bun run --filter @chat-studio/marketing deploy",
+    "site:dev": "bun run --filter @chat-studio/marketing dev",
+    "docs:dev": "bun run --filter @chat-studio/docs dev",
+    "docs:pages": "bun apps/docs/scripts/generate.ts",
+    "docs:pages:check": "bun apps/docs/scripts/generate.ts --check",
+    "package": "bun scripts/build-package.ts",
+    "media": "bun run --filter @chat-studio/marketing media",
+    "typecheck:marketing": "bun check --no-script -p apps/marketing",
+    "typecheck:docs": "bun check --no-script -p apps/docs"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "lefthook": "^2.3.3",
+    "typescript": "^7"
+  },
+  "overrides": {
+    "@types/node": "26.6.12"
+  }
+}

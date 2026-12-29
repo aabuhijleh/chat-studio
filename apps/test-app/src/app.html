@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ledger</title>
+    <style>
+      :root {
+        font: 15px/1.45 system-ui;
+        color: #17202e;
+        --line: #e4e8ee;
+        --quiet: #5b6779;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f9;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 28px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        letter-spacing: -0.01em;
+        margin: 0 auto 0 0;
+      }
+      h1::before {
+        content: "";
+        width: 20px;
+        height: 20px;
+        border-radius: 6px;
+        background: linear-gradient(#2563eb 0 0) 0 100% / 100% 45% no-repeat
+          #93b4f8;
+      }
+      input {
+        font: inherit;
+        padding: 8px 12px;
+        border: 1px solid #c8cfda;
+        border-radius: 8px;
+        width: 220px;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid #c8cfda;
+        background: #fff;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #eef1f6;
+      }
+      button:disabled {
+        visibility: hidden;
+      }
+      button.main {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+      #totals {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin: 24px 28px 0;
+      }
+      #totals div {
+        padding: 16px 20px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--quiet);
+      }
+      #totals b {
+        display: block;
+        font-size: 24px;
+        letter-spacing: -0.02em;
+        color: #17202e;
+        font-variant-numeric: tabular-nums;
+      }
+      .table {
+        margin: 16px 28px 28px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      td,
+      th {
+        text-align: left;
+        height: 56px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      th {
+        height: 42px;
+        font-weight: 500;
+        color: var(--quiet);
+        background: #fafbfc;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td:first-child {
+        font-weight: 600;
+      }
+      td:last-child {
+        text-align: right;
+      }
+      .state {
+        padding: 4px 11px;
+        border-radius: 99px;
+        font-weight: 600;
+        font-size: 13px;
+        background: #fdf0d5;
+        color: #8a5300;
+      }
+      .state.Sent {
+        background: #e0eaff;
+        color: #1d4ed8;
+      }
+      .state.Paid {
+        background: #d9f5e6;
+        color: #0c6b48;
+      }
+      tr.new td {
+        animation: flash 900ms;
+      }
+      @keyframes flash {
+        from {
+          background: #fde68a;
+        }
+        to {
+          background: transparent;
+        }
+      }
+      #status {
+        color: #0c6b48;
+        font-weight: 600;
+      }
+      mark {
+        position: fixed;
+        pointer-events: none;
+        width: 16px;
+        height: 16px;
+        background: #ff00ff;
+        opacity: 0;
+        left: 0;
+        top: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1></h1>
+      <span id="status"></span>
+      <input
+        id="search"
+        placeholder="Find a customer"
+        aria-label="Find a customer"
+      />
+      <button id="add" class="main">New invoice</button>
+      <button id="send">Send all</button>
+    </header>
+    <div id="totals"></div>
+    <div class="table">
+      <table>
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Due</th>
+            <th>Amount</th>
+            <th>State</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <script>
+      const log = (what, extra = {}) =>
+        navigator.sendBeacon(
+          "/log",
+          JSON.stringify({
+            at: performance.timeOrigin + performance.now(),
+            window: "ledger",
+            what,
+            ...extra,
+          }),
+        );
+      addEventListener(
+        "pointerdown",
+        (event) => {
+          log("click", {
+            on: event.target.textContent.trim().slice(0, 30) || event.target.id,
+            x: event.clientX,
+            y: event.clientY,
+            stamp: performance.timeOrigin + event.timeStamp,
+          });
+        },
+        true,
+      );
+      let items = [];
+      const draw = () => {
+        const words = search.value.toLowerCase();
+        rows.innerHTML = "";
+        totals.innerHTML = "";
+        for (const name of ["Open", "Sent", "Paid"]) {
+          const box = document.createElement("div");
+          const sum = document.createElement("b");
+          sum.textContent = items
+            .filter(({ state }) => state === name)
+            .reduce(
+              (all, { amount }) =>
+                all + (Number(amount.replace(/[^0-9.]/g, "")) || 0),
+              0,
+            )
+            .toLocaleString("en-US", { style: "currency", currency: "USD" });
+          box.append(name, sum);
+          totals.append(box);
+        }
+        for (const item of items.filter((each) =>
+          each.customer.toLowerCase().includes(words),
+        )) {
+          const row = rows.insertRow();
+          row.className = item.fresh ? "new" : "";
+          row.insertCell().textContent = item.customer;
+          row.insertCell().textContent = item.due;
+          row.insertCell().textContent = item.amount;
+          const state = document.createElement("span");
+          state.className = `state ${item.state}`;
+          state.textContent = item.state;
+          row.insertCell().append(state);
+          const pay = document.createElement("button");
+          pay.textContent = "Mark paid";
+          pay.setAttribute("aria-label", `Mark ${item.customer} paid`);
+          pay.disabled = item.state === "Paid";
+          pay.onclick = async () => {
+            await fetch(`/pay/${item.id}`, { method: "POST" });
+            load();
+          };
+          row.insertCell().append(pay);
+          item.fresh = false;
+        }
+      };
+      const load = async (fresh) => {
+        const data = await (await fetch("/data")).json();
+        document.querySelector("h1").textContent = data.name;
+        document.title = data.name;
+        items = data.items;
+        if (fresh) items.at(-1).fresh = true;
+        draw();
+      };
+      search.oninput = () => {
+        log("type", { value: search.value });
+        draw();
+      };
+      add.onclick = () => {
+        log("open window");
+        window.open("/new", "new", "width=560,height=460");
+      };
+      send.onclick = async () => {
+        document.getElementById("status").textContent = "Sending…";
+        await new Promise((ok) => setTimeout(ok, 2600));
+        await fetch("/send", { method: "POST" });
+        document.getElementById("status").textContent = "All sent";
+        log("sent");
+        load();
+      };
+      new BroadcastChannel("ledger").onmessage = () => load(true);
+      load();
+    </script>
+  </body>
+</html>

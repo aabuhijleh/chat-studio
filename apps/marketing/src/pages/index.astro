@@ -1,0 +1,142 @@
+---
+import { Image } from "astro:assets";
+
+import Clip from "../components/Clip.astro";
+import Layout from "../layouts/Layout.astro";
+import after from "../media/after.webp";
+import appDark from "../media/app-dark.webp";
+import appLight from "../media/app-light.webp";
+import before from "../media/before.webp";
+import drawn from "../media/drawn.webp";
+import light from "../media/light.webp";
+import loop from "../media/loop.webp";
+import sessions from "../media/sessions.json";
+
+const features = [
+  ["Watch it work", "The app's windows are live beside the chat. Close them, and a small picture stays in the corner."],
+  ["Step in at any time", "Correct the agent while it works, pause it, or take the mouse yourself and hand it back."],
+  ["Change one part", "The raw footage is kept apart from the video. A zoom or a new caption needs no new recording."],
+  ["Make it yours", "Choose the cursor, its click, the sound and the backdrop. Or ask for them in the chat."],
+  ["Every worktree", "Pick the checkout to record. Two branches of one project can be recorded side by side."],
+  ["On your computer", "Your chats and videos are files on your disk. The agent sends what it reads and sees to Claude or Codex, whichever you choose."],
+] as const;
+---
+
+<Layout
+  title="Chat Studio · Ask for a video of your app"
+  description="Say in a chat what the video should show. An agent learns your real app, records it, and changes only the part you name."
+>
+  <section class="hero">
+    <h1>Ask for a video.<br />An agent records your real app.</h1>
+    <p class="lead">
+      Say what it should show. The agent learns your app, rehearses, and records a clean take. Reply, and only the part
+      you name is made again.
+    </p>
+    <p class="actions">
+      <a class="button main" href="/docs/install">Install</a>
+      <a class="button" href="/docs/first-video">Make your first video</a>
+    </p>
+    <div class="app">
+      {[appDark, appLight].map((picture, index) => (
+        <Image
+          class:list={index === 0 ? "for-dark" : "for-light"}
+          src={picture}
+          alt="A chat with a finished video of an invoice app. The app's own window is beside it."
+          widths={[640, 1080, 1600, 2160]}
+          sizes="(min-width: 1180px) 1130px, 94vw"
+          loading={index === 0 ? "eager" : "lazy"}
+          fetchpriority={index === 0 ? "high" : "auto"}
+        />
+      ))}
+    </div>
+  </section>
+
+  <section class="step">
+    <div>
+      <h2>You ask</h2>
+      <p>Mention your project, and say what should happen. Add files, screenshots or a recording if they help.</p>
+    </div>
+    <blockquote class="message">{sessions.loop.ask.replace(/@\S*\/(\w+)/, "@$1")}</blockquote>
+  </section>
+
+  <section class="step wide">
+    <div>
+      <h2>It rehearses, then records</h2>
+      <p>
+        The agent finds out how your app starts, tries the steps in real browser windows, puts your local data back, and
+        records. This is what it made from that message.
+      </p>
+    </div>
+    <Clip name="loop" poster={loop} label="Chat Studio's video of an invoice app: a new invoice is added, then all are sent" />
+    <p class="note">Turn the sound on to hear the clicks.</p>
+  </section>
+
+  <section class="step wide">
+    <div>
+      <h2>You reply</h2>
+      <p>Point at a moment and say what to change. The rest of the video stays as it is.</p>
+    </div>
+    <blockquote class="message">{sessions.loop.reply}</blockquote>
+    <div class="pair">
+      <figure>
+        <Image src={before} alt="The end of the first version: the whole invoice app" widths={[480, 960]} sizes="(min-width: 760px) 550px, 94vw" />
+        <figcaption>Before</figcaption>
+      </figure>
+      <figure>
+        <Image src={after} alt="The end of the new version: the camera is close to the three totals" widths={[480, 960]} sizes="(min-width: 760px) 550px, 94vw" />
+        <figcaption>After</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="step wide">
+    <div>
+      <h2>Or draw one from scratch</h2>
+      <p>No app needed. Describe an animation, and the agent draws every frame of it. It made this one from a single message.</p>
+    </div>
+    <Clip name="drawn" poster={drawn} label="An animation drawn by Chat Studio: a message becomes an app window, then a finished video" />
+    <details>
+      <summary>Read the message</summary>
+      <p>{sessions.drawn.ask}</p>
+    </details>
+  </section>
+
+  <section class="step wide">
+    <div>
+      <h2>A look of your own</h2>
+      <p>The look and the cursor were part of this request. You can set your own for every video.</p>
+    </div>
+    <Clip name="light" poster={light} label="Chat Studio's video of the same app on a light backdrop with a green cursor" />
+  </section>
+
+  <section class="features">
+    <h2>In your hands</h2>
+    <ul>
+      {features.map(([title, text]) => (
+        <li>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="step wide terminal">
+    <div>
+      <h2>For your other agents too</h2>
+      <p>
+        Everything in the app is also a command. With <code>--json</code>, a program can start a video, find the file, or
+        read why a session failed. <a href="/docs/cli">See every command</a>
+      </p>
+    </div>
+    <pre tabindex="0" aria-label="Example commands"><code><b>chat-studio</b> chats new "Show how to export a report in @~/code/shop" --wait
+<b>chat-studio</b> chats send latest "Zoom in when it is saved" --wait
+<b>chat-studio</b> videos --json</code></pre>
+  </section>
+
+  <section class="hero end">
+    <h2>Start with your own app</h2>
+    <p class="lead">It runs on macOS, on Linux, and on Windows through WSL. You need Bun, Google Chrome, ffmpeg, and Claude Code or Codex signed in with your own account.</p>
+    <p class="actions"><a class="button main" href="/docs/install">Install Chat Studio</a></p>
+  </section>
+</Layout>

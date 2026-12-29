@@ -1,0 +1,22 @@
+{
+  "name": "@chat-studio/film",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./cursor": "./src/cursor.tsx",
+    "./frame": "./src/frame.tsx",
+    "./sample": "./src/sample.tsx",
+    "./page": "./src/page.html",
+    "./page-input": "./src/page-input.ts"
+  },
+  "dependencies": {
+    "@chat-studio/contracts": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
+  }
+}
